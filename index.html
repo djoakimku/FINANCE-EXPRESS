@@ -467,6 +467,51 @@
         <div class="calk"><ol id="calk-list"></ol></div>
       </div>
     </section>
+
+    <!-- EKUALISASI PPH BADAN -->
+    <section class="panel" id="panel-pphbadan">
+      <div class="card"><h2>Ekualisasi PPh Badan <span class="sub">Komersial diambil dari Laba Rugi; kolom koreksi dapat diedit lalu disimpan</span></h2>
+        <div class="toolbar">
+          <label class="f">Periode (yyyy-MM)</label><input id="fb-periode" placeholder="2026-12">
+          <button class="btn btn-primary btn-sm" data-act="fb-load">Tampilkan</button>
+          <button class="btn btn-yellow btn-sm" data-act="fb-save" data-admin="1">💾 Simpan Koreksi Fiskal</button>
+        </div>
+        <div class="report-summary" id="fb-summary"></div>
+        <div class="tablewrap"><table id="tbl-fiskal">
+          <thead><tr><th>Keterangan</th><th class="num">Komersial</th><th class="num">Koreksi +</th><th class="num">Koreksi −</th><th class="num">Fiskal</th><th>Obyek Final (A)</th><th>Obyek Tidak Final (B)</th><th>Catatan Koreksi</th></tr></thead>
+          <tbody></tbody>
+        </table></div>
+        <p style="font-size:12px;color:var(--muted);margin-top:8px;">Isi angka pada kolom <b>Koreksi +</b> (biaya tidak dapat dikurangkan) dan <b>Koreksi −</b> (penghasilan bukan objek pajak), lalu klik Simpan. Kolom Fiskal = Komersial + Koreksi + − Koreksi −.</p>
+      </div>
+    </section>
+
+    <!-- EKUALISASI PPH 21 -->
+    <section class="panel" id="panel-pph21">
+      <div class="card"><h2>Ekualisasi PPh 21 <span class="sub">Kelompok akun beban gaji dibandingkan dengan PPh 21 terutang</span></h2>
+        <div class="toolbar">
+          <label class="f">Periode (yyyy-MM)</label><input id="p21-periode" placeholder="2026-12">
+          <button class="btn btn-primary btn-sm" data-act="p21-load">Tampilkan</button>
+          <button class="btn btn-yellow btn-sm" data-act="p21-save" data-admin="1">💾 Simpan PPh 21</button>
+        </div>
+        <div class="report-summary" id="p21-summary"></div>
+        <div class="tablewrap"><table id="tbl-pph21">
+          <thead><tr><th>Kode Akun</th><th>Nama Akun Beban Gaji</th><th class="num">Beban Gaji (Buku)</th><th class="num">PPh 21 Terutang</th><th class="num">Selisih</th><th>Keterangan</th></tr></thead>
+          <tbody></tbody>
+        </table></div>
+        <p style="font-size:12px;color:var(--muted);margin-top:8px;">Isi nilai PPh 21 yang dilaporkan/dipotong pada kolom <b>PPh 21 Terutang</b> sesuai bukti potong, lalu klik Simpan. Selisih = Beban Gaji − PPh 21 Terutang.</p>
+      </div>
+    </section>
+
+    <!-- EKUALISASI PPN -->
+    <section class="panel" id="panel-ppn">
+      <div class="card"><h2>Ekualisasi PPN <span class="sub">Penjualan (Laba Rugi) vs PPN Keluaran; Pembelian/HPP vs PPN Masukan</span></h2>
+        <div class="toolbar">
+          <label class="f">Periode (yyyy-MM)</label><input id="ppn-periode" placeholder="2026-12">
+          <button class="btn btn-primary btn-sm" data-act="ppn-load">Tampilkan</button>
+        </div>
+        <div id="ppn-report"></div>
+      </div>
+    </section>
   </main>
 </div>
 
