@@ -3,7 +3,7 @@
 // Apps Script Anda (Deploy > Manage deployments > URL, akhiran /exec).
 // Contoh: https://script.google.com/macros/s/AKfyxxxxxxxx/exec
 // ============================================================
-var API_URL = 'https://script.google.com/macros/s/AKfycbwNn4W4NeVuj3-vRY6OdfjJ9riUYcjt_L8gpSsfjCMmbTrj6scoshnCrsnXP1Skc0nF/exec';
+var API_URL = 'https://script.google.com/macros/s/AKfycbyhGPOtaE9YIY2ZE5D4f9DXcgb17Ic_4PjMcbqDhz210bNRNYJHf_3VkP8UfTFXETNW/exec';
 
 var SESSION_KEY = 'fe_login_session';
 function saveSession(p){ try { localStorage.setItem(SESSION_KEY, JSON.stringify({ email: p.email||'', role: p.role||'', name: p.name||'' })); } catch(e){} }
@@ -113,6 +113,7 @@ var NAV = [
   { g:'Transaksi', items:[{id:'jurnal',label:'📒 Jurnal Umum'},{id:'penyesuaian',label:'🧩 Jurnal Penyesuaian'}] },
   { g:'Proses Akuntansi', items:[{id:'bukubesar',label:'📖 Buku Besar'},{id:'neracasaldo',label:'⚖ Neraca Saldo'},{id:'tutupbuku',label:'🔒 Penutupan Buku'}] },
   { g:'Laporan Keuangan', items:[{id:'labarugi',label:'📈 Laba Rugi'},{id:'neraca',label:'📊 Neraca'},{id:'aruskas',label:'💧 Arus Kas'},{id:'ekuitas',label:'👤 Perubahan Ekuitas'},{id:'calk',label:'📝 CaLK'}] },
+  { g:'Perpajakan', items:[{id:'pphbadan',label:'🏛 Ekualisasi PPh Badan'},{id:'pph21',label:'👥 Ekualisasi PPh 21'},{id:'ppn',label:'🧮 Ekualisasi PPN'}] },
   { g:'Setup', admin:true, items:[{id:'profil',label:'⚙ Profil & Periode'},{id:'coa',label:'🗂 Chart of Account'},{id:'pajak',label:'🏷 Pajak & Mata Uang'},{id:'users',label:'👥 Akses Pengguna'}] }
 ];
 var LOADERS = {};
@@ -945,7 +946,8 @@ function loadNR(){
 }
 LOADERS.aruskas = function(){ loadCF(); };
 function loadCF(){
-  call('getArusKas', [el('cf-periode').value], function(d){
+  // Arus Kas dibangun dari mutasi sheet Kas & Bank, dipetakan ke Operasi/Investasi/Pendanaan.
+  call('getArusKasBank', [el('cf-periode').value], function(d){
     var h = stdReportHead('Laporan Arus Kas', d.periode, [{ t:'Keterangan' },{ t:'Jumlah', num:1 }]);
     h += stdSec(2, 'Arus Kas dari Aktivitas Operasi');
     h += d.operasiRows.map(function(r){ return '<tr><td>' + esc_(r.nama) + '</td><td class="num">' + fmt(r.jumlah) + '</td></tr>'; }).join('');
@@ -967,7 +969,7 @@ function loadCF(){
     el('cf-report').innerHTML = h;
   });
 }
-LOADERS.ekuitas = function(){};
+LOADERS.ekuitas = function(){ loadEQ(); };
 function loadEQ(){
   call('getPerubahanEkuitas', [el('eq-periode').value], function(d){
     el('tbl-eq').querySelector('tbody').innerHTML =
@@ -978,10 +980,126 @@ function loadEQ(){
       '<tr style="font-weight:800;background:var(--yellow-100)"><td>Modal Akhir</td><td class="num">' + fmt(d.modalAkhir) + '</td></tr>';
   });
 }
-LOADERS.calk = function(){};
+LOADERS.calk = function(){ loadCL(); };
 function loadCL(){
   call('getCaLK', [el('cl-periode').value], function(d){
     el('calk-list').innerHTML = d.lines.map(function(line){ return '<li>' + esc_(line) + '</li>'; }).join('');
+  });
+}
+
+// ---------------- modul perpajakan ----------------
+// 1) Ekualisasi PPh Badan: Komersial dari Laba Rugi; kolom koreksi dapat diedit lalu disimpan.
+LOADERS.pphbadan = function(){ loadFB(); };
+function loadFB(){
+  call('getPPhBadan', [el('fb-periode').value], function(d){
+    el('fb-summary').innerHTML =
+      kv('Laba Komersial (Laba Rugi)', fmt(d.labaKomersial)) +
+      kv('Total Koreksi Positif', fmt(d.koreksiPlus)) +
+      kv('Total Koreksi Negatif', fmt(d.koreksiMinus)) +
+      kv('Laba Fiskal (Koreksi PPh Badan)', fmt(d.labaFiskal), true);
+    var h = '';
+    d.rows.forEach(function(r){
+      var canon = r.canonical || '';
+      h += '<tr data-canonical="' + canon + '">' +
+        '<td><input class="f-inp f-ket" value="' + esc_(r.keterangan) + '"' + (canon ? ' readonly' : '') + '></td>' +
+        '<td class="num"><input class="f-inp f-kom numonly" value="' + fmt(r.komersial) + '" readonly></td>' +
+        '<td class="num"><input class="f-inp f-plus numonly" value="' + (r.plus ? fmt(r.plus) : '') + '"></td>' +
+        '<td class="num"><input class="f-inp f-minus numonly" value="' + (r.minus ? fmt(r.minus) : '') + '"></td>' +
+        '<td class="num f-fiskal">' + fmt(r.fiskal) + '</td>' +
+        '<td><input class="f-inp f-final" value="' + esc_(r.final) + '" placeholder="A"></td>' +
+        '<td><input class="f-inp f-nonfinal" value="' + esc_(r.nonfinal) + '" placeholder="B"></td>' +
+        '<td><input class="f-inp f-cat" value="' + esc_(r.catatan) + '"></td></tr>';
+    });
+    h += '<tr data-canonical="">' +
+      '<td><input class="f-inp f-ket" placeholder="Koreksi baru, mis. Denda/sanksi pajak, biaya hobi, hiburan"></td>' +
+      '<td class="num"><input class="f-inp f-kom numonly" placeholder="0"></td>' +
+      '<td class="num"><input class="f-inp f-plus numonly" placeholder="0"></td>' +
+      '<td class="num"><input class="f-inp f-minus numonly" placeholder="0"></td>' +
+      '<td class="num f-fiskal">–</td>' +
+      '<td><input class="f-inp f-final"></td><td><input class="f-inp f-nonfinal"></td><td><input class="f-inp f-cat"></td></tr>';
+    el('tbl-fiskal').querySelector('tbody').innerHTML = h;
+  });
+}
+function fbCollect(){
+  var out = [];
+  el('tbl-fiskal').querySelectorAll('tbody tr').forEach(function(tr){
+    var canon = tr.getAttribute('data-canonical') || '';
+    if (canon === 'laba' || canon === 'hasil') return;
+    var ket = tr.querySelector('.f-ket').value.trim();
+    if (!ket) return;
+    out.push({
+      keterangan: ket, komersial: numOnly(tr.querySelector('.f-kom').value),
+      plus: numOnly(tr.querySelector('.f-plus').value), minus: numOnly(tr.querySelector('.f-minus').value),
+      final: tr.querySelector('.f-final').value, nonfinal: tr.querySelector('.f-nonfinal').value,
+      catatan: tr.querySelector('.f-cat').value, canonical: canon
+    });
+  });
+  return out;
+}
+
+// 2) Ekualisasi PPh 21: beban gaji buku vs PPh 21 terutang (diisi manual, lalu simpan).
+LOADERS.pph21 = function(){ loadP21(); };
+function loadP21(){
+  call('getPPh21', [el('p21-periode').value], function(d){
+    P21_CACHE = d;
+    el('p21-summary').innerHTML =
+      kv('Total Beban Gaji (Buku)', fmt(d.totalBeban)) +
+      kv('Total PPh 21 Terutang', fmt(d.totalTerutang)) +
+      kv('Selisih', fmt(d.totalBeban - d.totalTerutang), true);
+    var h = d.rows.map(function(r, i){
+      return '<tr data-i="' + i + '">' +
+        '<td>' + esc_(r.kode) + '</td>' +
+        '<td>' + esc_(r.nama) + '</td>' +
+        '<td class="num">' + fmt(r.beban) + '</td>' +
+        '<td class="num"><input class="f-inp f-terutang numonly" value="' + (r.terutang ? fmt(r.terutang) : '') + '"></td>' +
+        '<td class="num f-selisih">' + fmt(r.selisih) + '</td>' +
+        '<td><input class="f-inp f-ket" value="' + esc_(r.keterangan) + '"></td></tr>';
+    }).join('');
+    if (!d.rows.length) h = '<tr><td colspan="6" class="empty">Belum ada akun beban gaji (mis. 5100 Beban Gaji & Upah) pada COA.</td></tr>';
+    el('tbl-pph21').querySelector('tbody').innerHTML = h;
+    el('tbl-pph21').querySelectorAll('input.f-terutang').forEach(function(inp){
+      inp.addEventListener('input', function(){
+        var tr = inp.closest('tr');
+        var beban = numOnly(tr.cells[2].textContent);
+        tr.querySelector('.f-selisih').textContent = fmt(beban - numOnly(inp.value));
+      });
+    });
+  });
+}
+function p21Collect(d){
+  var out = [];
+  el('tbl-pph21').querySelectorAll('tbody tr[data-i]').forEach(function(tr){
+    var i = Number(tr.getAttribute('data-i'));
+    var r = d.rows[i]; if (!r) return;
+    out.push({ periode: d.periode, kode: r.kode, nama: r.nama, beban: r.beban,
+      terutang: numOnly(tr.querySelector('.f-terutang').value),
+      keterangan: tr.querySelector('.f-ket').value });
+  });
+  return out;
+}
+var P21_CACHE = null;
+
+// 3) Ekualisasi PPN: penjualan vs PPN Keluaran; pembelian vs PPN Masukan.
+LOADERS.ppn = function(){ loadPPN(); };
+function numRow(label, val, strong){
+  return '<tr' + (strong ? ' style="font-weight:800;background:var(--blue-50);"' : '') + '><td>' + esc_(label) + '</td><td class="num">' + fmt(val) + '</td></tr>';
+}
+function loadPPN(){
+  call('getPPNCompare', [el('ppn-periode').value], function(d){
+    el('ppn-report').innerHTML =
+      '<div class="report-summary">' + kv('Periode', d.periode) + kv('Tarif PPN', d.tarif + '%') + '</div>' +
+      '<div class="tablewrap"><table><thead><tr><th>Penjualan vs PPN Keluaran</th><th class="num">Nilai</th></tr></thead><tbody>' +
+        numRow('Penjualan / DPP (Laba Rugi)', d.penjualan) +
+        numRow('PPN Keluaran tercatat (akun 2110, Kredit)', d.ppnKeluaran) +
+        numRow('PPN Keluaran seharusnya (DPP × ' + d.tarif + '%)', d.ppnKeluaranSeharusnya) +
+        numRow('Selisih Keluaran (tercatat − seharusnya)', d.selisihKeluaran, true) +
+      '</tbody></table></div>' +
+      '<div class="tablewrap"><table><thead><tr><th>Pembelian/HPP vs PPN Masukan</th><th class="num">Nilai</th></tr></thead><tbody>' +
+        numRow('Pembelian / HPP tercatat (5200/1300/1400, Debet)', d.pembelian) +
+        numRow('PPN Masukan tercatat (akun PPN Masukan, Debet)', d.ppnMasukan) +
+        numRow('PPN Masukan seharusnya (DPP × ' + d.tarif + '%)', d.ppnMasukanSeharusnya) +
+        numRow('Selisih Masukan (tercatat − seharusnya)', d.selisihMasukan, true) +
+      '</tbody></table></div>';
   });
 }
 
@@ -1117,6 +1235,15 @@ document.addEventListener('click', function(e){
   if (act === 'cf-load'){ loadCF(); return; }
   if (act === 'eq-load'){ loadEQ(); return; }
   if (act === 'cl-load'){ loadCL(); return; }
+  if (act === 'fb-load'){ loadFB(); return; }
+  if (act === 'fb-save'){ call('savePPhBadan', [fbCollect()], function(r){ toast(r.message, r.ok ? 'ok' : 'err'); loadFB(); }); return; }
+  if (act === 'p21-load'){ loadP21(); return; }
+  if (act === 'p21-save'){
+    if (!P21_CACHE){ toast('Muat data PPh 21 terlebih dahulu.','warn'); return; }
+    call('savePPh21', [p21Collect(P21_CACHE)], function(r){ toast(r.message, r.ok ? 'ok' : 'err'); loadP21(); });
+    return;
+  }
+  if (act === 'ppn-load'){ loadPPN(); return; }
 });
 
 // init: cek akses user dulu, baru render menu
