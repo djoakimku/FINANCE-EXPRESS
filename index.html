@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finance Express - Aplikasi Akuntansi</title>
+<base target="_top">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ===== Login / akses user ===== -->
+<div class="login-overlay" id="login-overlay">
+  <div class="login-card">
+    <h2>📒 Finance <span style="color:var(--yellow-500)">Express</span></h2>
+    <p>Masuk dengan akun terdaftar di sheet <b>Users</b>. Hubungi Admin bila email Anda belum terdaftar.</p>
+    <div class="login-err" id="login-err"></div>
+    <form id="form-login">
+      <div class="row"><label class="f">Email Google / Akun</label><input id="lg-email" type="email" autocomplete="username" placeholder="nama@email.com"></div>
+      <div class="row"><label class="f">PIN (opsional — isi bila ditetapkan Admin)</label><input id="lg-pin" type="password" autocomplete="current-password" placeholder="••••"></div>
+      <button class="btn btn-primary" type="submit" style="width:100%">🔐 Masuk</button>
+    </form>
+  </div>
+</div>
+
+<!-- ===== Ribbon gaya aplikasi desktop ===== -->
+<header class="ribbon">
+  <div class="ribbon-top">
+    <button class="menu-btn" data-act="menu-toggle">☰ Menu</button>
+    <nav class="tabs" id="ribbon-tabs">
+      <button class="tab active" data-tab="home">Home</button>
+      <button class="tab" data-tab="sales">Sales</button>
+      <button class="tab" data-tab="purchases">Purchases</button>
+      <button class="tab" data-tab="banking">Banking</button>
+      <button class="tab" data-tab="reports">Reports</button>
+      <button class="tab" data-tab="setup">Setup</button>
+    </nav>
+    <div class="userbox">
+      <span class="role-tag" id="user-role">-</span>
+      <span class="who" id="user-name">Belum login</span>
+      <span id="badge-periode" class="role-tag" style="background:var(--blue-100);color:var(--blue-700)"></span>
+      <button class="toolbtn" data-act="logout" id="btn-logout">Keluar</button>
+    </div>
+  </div>
+  <div class="ribbon-tools">
+    <button class="toolbtn" data-panel="faktur">🧾 Invoice</button>
+    <button class="toolbtn" data-panel="piutang">📥 Receipt / AR</button>
+    <button class="toolbtn" data-panel="jurnal">📒 Journal</button>
+    <button class="toolbtn" data-panel="labarugi">📊 Reports</button>
+    <button class="toolbtn" data-panel="coa">🗂 Chart Of Accounts</button>
+    <button class="toolbtn" data-panel="users" data-admin="1">👥 Web Access</button>
+    <button class="toolbtn" data-panel="profil">⚙ Options</button>
+  </div>
+</header>
+
+<div class="shell">
+  <!-- ===== Sidebar grup (menggantikan nav.mainnav) ===== -->
+  <aside class="side" id="mainnav"></aside>
+
+  <main>
+
+    <!-- DASHBOARD -->
+    <section class="panel active" id="panel-dashboard">
+      <div class="card">
+        <h2>Dashboard Ringkas <span class="sub">Klik tile untuk membuka modul — alur Sales (hijau), Purchases (merah), Reports (biru), Banking (oranye)</span></h2>
+        <div class="board">
+          <button class="tile green" data-panel="faktur">🧾 Create New Invoice<small>Faktur penjualan + PPN</small></button>
+          <button class="tile green" data-panel="piutang">👥 Customers / Piutang<small>Kartu AR & aging</small></button>
+          <button class="tile green" data-panel="piutang">💵 Apply Customer's Payment<small>Penerimaan pembayaran AR</small></button>
+          <button class="tile red" data-panel="utang">🛒 Enter New Accounts Payable<small>Pembelian / utang supplier</small></button>
+          <button class="tile red" data-panel="utang">🏭 Suppliers / AP<small>Kartu utang usaha</small></button>
+          <button class="tile red" data-panel="utang">💳 Pay A Bill Previously Entered<small>Pembayaran utang</small></button>
+          <button class="tile blue" data-panel="labarugi">📈 Income Statement<small>Laba Rugi periode</small></button>
+          <button class="tile blue" data-panel="jurnal">📒 Journal<small>Jurnal umum double-entry</small></button>
+          <button class="tile blue" data-panel="neraca">📊 Balance Sheet<small>Neraca keuangan</small></button>
+          <button class="tile blue" data-panel="coa">🗂 Chart Of Accounts<small>Daftar akun</small></button>
+          <button class="tile orange" data-panel="rekonsiliasi">🏦 Reconcile Accounts<small>Rekonsiliasi bank</small></button>
+          <button class="tile orange" data-panel="kasbank">🔁 Transfer Between Accounts<small>Kas & bank / mutasi</small></button>
+        </div>
+        <div class="summary-strip" id="dash-summary">
+          <div class="srow"><div class="k">Checking Account (Kas)</div><div class="v" id="sm-kas">Rp 0</div></div>
+          <div class="srow"><div class="k">Savings Account (Bank)</div><div class="v" id="sm-bank">Rp 0</div></div>
+          <div class="srow"><div class="k">Accounts Receivable</div><div class="v" id="sm-ar">Rp 0</div></div>
+          <div class="srow"><div class="k">Accounts Payable</div><div class="v" id="sm-ap">Rp 0</div></div>
+          <div class="srow"><div class="k">Income (Pendapatan)</div><div class="v" id="sm-income">Rp 0</div></div>
+          <div class="srow"><div class="k">Profit (Laba Bulan Ini)</div><div class="v" id="sm-profit">Rp 0</div></div>
+        </div>
+        <div class="grid g4" id="dash-cards" style="margin-top:14px"></div>
+      </div>
+    </section>
+
+    <!-- PROFIL -->
+    <section class="panel" id="panel-profil">
+      <div class="card"><h2>Profil Usaha & Periode Akuntansi</h2>
+        <form id="form-profil">
+          <div class="row">
+            <div><label class="f">Nama Usaha</label><input data-field="Nama Usaha" id="f-nama"></div>
+            <div><label class="f">Alamat</label><input data-field="Alamat" id="f-alamat"></div>
+            <div><label class="f">Tahun Buku</label><input data-field="Tahun Buku" id="f-tahunbuku"></div>
+            <div><label class="f">Bulan Buku</label><input data-field="Bulan Buku" id="f-bulanbuku"></div>
+          </div>
+          <div class="row">
+            <div><label class="f">Tahun Pajak</label><input data-field="Tahun Pajak" id="f-tahunpajak"></div>
+            <div><label class="f">Mata Uang Dasar</label><input data-field="Mata Uang Dasar" id="f-matauang"></div>
+            <div><label class="f">Metode Akuntansi</label><input data-field="Metode Akuntansi" id="f-metode"></div>
+            <div><label class="f">Status Periode</label><input data-field="Status Periode" id="f-status"></div>
+          </div>
+          <button class="btn btn-primary" type="submit" data-admin="1">💾 Simpan Profil</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- COA -->
+    <section class="panel" id="panel-coa">
+      <div class="card"><h2>Chart of Account (Daftar Akun) <span class="sub">Fondasi double-entry: Aset, Kewajiban, Modal, Pendapatan, Beban</span></h2>
+        <div class="toolbar">
+          <input id="coa-q" placeholder="Cari kode / nama akun...">
+          <button class="btn btn-ghost btn-sm" data-act="coa-search">Cari</button>
+          <button class="btn btn-primary btn-sm" data-act="coa-add" data-admin="1">+ Tambah Akun</button>
+          <button class="btn btn-yellow btn-sm" data-act="coa-sync" data-admin="1">🔄 Sinkronkan COA dari Jurnal</button>
+        </div>
+        <div id="coa-open-badge" style="margin:6px 0 10px;font-size:13px;"></div>
+        <div class="tablewrap"><table id="tbl-coa">
+          <thead><tr><th>Kode</th><th>Nama Akun</th><th>Kategori</th><th>Normal</th><th class="num">Saldo Awal</th><th>Keterangan</th><th>Aksi</th></tr></thead>
+          <tbody></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- PAJAK -->
+    <section class="panel" id="panel-pajak">
+      <div class="card"><h2>Pengaturan Pajak & Mata Uang</h2>
+        <form id="form-pajak">
+          <div class="row">
+            <div><label class="f">Tarif PPN (%)</label><input data-field="Tarif PPN (%)" id="f-ppn" placeholder="11 atau 12"></div>
+            <div><label class="f">Jenis PPh</label><input data-field="Jenis PPh" id="f-pph" placeholder="PPh Final UMKM 0,5%"></div>
+            <div><label class="f">Mata Uang Dasar</label><input data-field="Mata Uang Dasar" id="f-matauang2"></div>
+          </div>
+          <button class="btn btn-yellow" type="submit" data-admin="1">💾 Simpan Pengaturan Pajak</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- USERS (akses user) -->
+    <section class="panel" id="panel-users">
+      <div class="card"><h2>Akses Pengguna (Web Access) <span class="sub">Admin: penuh | Staf: input transaksi, tidak bisa hapus / pengaturan / tutup buku</span></h2>
+        <div class="toolbar">
+          <button class="btn btn-primary btn-sm" data-act="user-add" data-admin="1">+ Tambah Pengguna</button>
+          <span style="margin-left:auto;font-size:12px;color:var(--muted)">Tersimpan di sheet Users; kecocokan via email Google saat web app dibuka.</span>
+        </div>
+        <div class="tablewrap"><table id="tbl-users">
+          <thead><tr><th>Email</th><th>Nama</th><th>Peran</th><th>Status</th><th>Keterangan</th><th>Aksi</th></tr></thead>
+          <tbody></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- JURNAL UMUM -->
+    <section class="panel" id="panel-jurnal">
+      <div class="card"><h2>Jurnal Umum <span class="sub">Input transaksi manual debet/kredit berpasangan (seimbang)</span></h2>
+        <form id="form-jurnal">
+          <div class="row">
+            <div><label class="f">Tanggal</label><input type="date" id="j-tanggal"></div>
+            <div><label class="f">Jenis Jurnal</label><select id="f-jenisjurnal"><option>Umum</option><option>Penyesuaian</option></select></div>
+            <div><label class="f">Ref / No Bukti</label><input id="j-ref" placeholder="B-BK0001"></div>
+            <div><label class="f">Deskripsi</label><input id="j-deskripsi" placeholder="Keterangan transaksi"></div>
+          </div>
+          <label class="f">Baris Akun (Debet = Kredit)</label>
+          <div id="jurnal-lines"></div>
+          <button class="btn btn-ghost btn-sm" type="button" data-act="jln-add">+ Tambah Baris Akun</button>
+          <div class="balance-box">
+            <span>Total Debet: <span id="j-totd" class="num">0</span></span>
+            <span>Total Kredit: <span id="j-totk" class="num">0</span></span>
+            <span id="j-balance-info">Belum dihitung</span>
+          </div>
+          <div style="margin-top:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <span id="j-fixinfo" class="tag warn" style="display:none;"></span>
+            <button class="btn btn-ghost btn-sm" type="button" data-act="jurnal-cancelfix" id="j-cancelfix" style="display:none;">✖ Batal Koreksi</button>
+          </div>
+          <div style="margin-top:12px;"><button class="btn btn-primary" type="submit" id="j-submit">📝 Posting Jurnal</button></div>
+        </form>
+      </div>
+      <div class="card"><h2>Daftar Jurnal Terposting</h2>
+        <div class="toolbar">
+          <input id="jurnal-q" placeholder="Cari no jurnal / deskripsi / akun...">
+          <button class="btn btn-ghost btn-sm" data-act="jurnal-search">Cari</button>
+          <span style="margin-left:auto;font-size:12px;color:var(--muted)" id="jurnal-info"></span>
+          <button class="btn btn-ghost btn-sm" data-act="jurnal-prev">‹ Prev</button>
+          <button class="btn btn-ghost btn-sm" data-act="jurnal-next">Next ›</button>
+        </div>
+        <div id="jr-bad" style="margin:6px 0 10px;font-size:13px;"></div>
+        <div class="tablewrap"><table id="tbl-jurnal">
+          <thead><tr><th>NoJurnal</th><th>Tanggal</th><th>Jenis</th><th>Ref</th><th>Deskripsi</th><th>Akun</th><th class="num">Debet</th><th class="num">Kredit</th><th>Status</th><th>Aksi</th></tr></thead>
+          <tbody></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- KAS BANK -->
+    <section class="panel" id="panel-kasbank">
+      <div class="card"><h2>Kas & Bank <span class="sub">Penerimaan kas, pengeluaran kas, mutasi rekening</span></h2>
+        <form id="form-kas">
+          <div class="row">
+            <div><label class="f">Tanggal</label><input type="date" id="k-tanggal"></div>
+            <div><label class="f">Jenis</label><select id="k-jenis"><option>Penerimaan</option><option>Pengeluaran</option><option>Mutasi</option></select></div>
+            <div><label class="f">Rekening</label><select id="k-rekening"><option>Kas</option><option>Bank BCA</option><option>Bank Mandiri</option></select></div>
+            <div><label class="f">Akun Lawan</label><input id="k-akun" list="dl-coa" placeholder="mis. 4100"></div>
+          </div>
+          <div class="row">
+            <div><label class="f">Deskripsi</label><input id="k-deskripsi"></div>
+            <div><label class="f">No Referensi</label><input id="k-ref"></div>
+            <div><label class="f">Debet (Kas Masuk)</label><input id="k-debet" inputmode="numeric"></div>
+            <div><label class="f">Kredit (Kas Keluar)</label><input id="k-kredit" inputmode="numeric"></div>
+          </div>
+          <button class="btn btn-primary" type="submit">💾 Catat Transaksi Kas/Bank</button>
+        </form>
+      </div>
+      <div class="card"><h2>Mutasi Kas & Bank</h2>
+        <div class="toolbar">
+          <input id="kas-q" placeholder="Cari no transaksi / deskripsi...">
+          <button class="btn btn-ghost btn-sm" data-act="kas-search">Cari</button>
+          <span style="margin-left:auto;font-size:12px;color:var(--muted)" id="kas-info"></span>
+          <button class="btn btn-ghost btn-sm" data-act="kas-prev">‹ Prev</button>
+          <button class="btn btn-ghost btn-sm" data-act="kas-next">Next ›</button>
+        </div>
+        <div class="tablewrap"><table id="tbl-kas">
+          <thead><tr><th>NoTrans</th><th>Tanggal</th><th>Jenis</th><th>Rekening</th><th>Akun Lawan</th><th>Deskripsi</th><th class="num">Debet</th><th class="num">Kredit</th><th>Aksi</th></tr></thead>
+          <tbody></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- REKONSILIASI -->
+    <section class="panel" id="panel-rekonsiliasi">
+      <div class="card"><h2>Rekonsiliasi Bank <span class="sub">Cocokkan catatan internal dengan mutasi laporan bank</span></h2>
+        <form id="form-rek">
+          <div class="row">
+            <div><label class="f">Tanggal</label><input type="date" id="r-tanggal"></div>
+            <div><label class="f">Rekening</label><select id="r-rekening"><option>Bank BCA</option><option>Bank Mandiri</option><option>Kas</option></select></div>
+            <div><label class="f">Saldo Buku Internal</label><input id="r-buku" inputmode="numeric"></div>
+            <div><label class="f">Saldo Laporan Bank</label><input id="r-bank" inputmode="numeric"></div>
+          </div>
+          <div class="row"><div style="grid-column:1/-1"><label class="f">Keterangan</label><input id="r-ket"></div></div>
+          <button class="btn btn-primary" type="submit">🔄 Hitung Selisih & Simpan</button>
+        </form>
+      </div>
+      <div class="card"><h2>Hasil Rekonsiliasi</h2>
+        <div class="tablewrap"><table id="tbl-rek">
+          <thead><tr><th>NoRek</th><th>Tanggal</th><th>Rekening</th><th class="num">Saldo Buku</th><th class="num">Saldo Bank</th><th class="num">Selisih</th><th>Keterangan</th><th>Status</th><th>Aksi</th></tr></thead>
+          <tbody></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- PIUTANG (Sales / AR) -->
+    <section class="panel" id="panel-piutang">
+      <div class="card"><h2>Piutang Usaha (Accounts Receivable) <span class="sub">Input sales → kartu AR → jurnal GL otomatis (Dr 1200 / Cr 4100)</span></h2>
+        <form id="form-ar">
+          <div class="row">
+            <div><label class="f">Pelanggan</label><input id="ar-pelanggan"></div>
+            <div><label class="f">Tanggal Faktur</label><input type="date" id="ar-tanggal"></div>
+            <div><label class="f">Jatuh Tempo</label><input type="date" id="ar-jatuh"></div>
+            <div><label class="f">Total Tagihan</label><input id="ar-total" inputmode="numeric"></div>
+          </div>
+          <div class="row">
+            <div><label class="f">Sudah Dibayar (opsional)</label><input id="ar-bayar" inputmode="numeric" value="0"></div>
+            <div style="grid-column:span 2;"><label class="f">Deskripsi</label><input id="ar-deskripsi"></div>
+          </div>
+          <button class="btn btn-primary" type="submit">💾 Buat Tagihan Piutang + Jurnal GL</button>
+        </form>
+      </div>
+      <div class="card"><h2>Daftar Piutang & Aging</h2>
+        <div class="tablewrap"><table id="tbl-ar">
+          <thead><tr><th>NoInvoice</th><th>Pelanggan</th><th>Tgl Faktur</th><th>Jatuh Tempo</th><th class="num">Total</th><th class="num">Terbayar</th><th class="num">Sisa</th><th>Umur (hari)</th><th>Status</th><th>Aksi</th></tr></thead>
+          <tbody></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- UTANG (Purchases / AP) -->
+    <section class="panel" id="panel-utang">
+      <div class="card"><h2>Utang Usaha (Accounts Payable) <span class="sub">Input pembelian → kartu AP → jurnal GL otomatis (Dr Beban/HPP / Cr 2100)</span></h2>
+        <form id="form-ap">
+          <div class="row">
+            <div><label class="f">Supplier</label><input id="ap-supplier"></div>
+            <div><label class="f">Tanggal</label><input type="date" id="ap-tanggal"></div>
+            <div><label class="f">Jatuh Tempo</label><input type="date" id="ap-jatuh"></div>
+            <div><label class="f">Total Tagihan</label><input id="ap-total" inputmode="numeric"></div>
+          </div>
+          <div class="row"><div><label class="f">Sudah Dibayar (opsional)</label><input id="ap-bayar" inputmode="numeric" value="0"></div>
+            <div><label class="f">Akun Lawan (Beban/Persediaan)</label><input id="ap-lawan" list="dl-coa" placeholder="5200 / 1300"></div>
+            <div><label class="f">Deskripsi</label><input id="ap-deskripsi"></div></div>
+          <button class="btn btn-primary" type="submit">💾 Catat Utang Supplier + Jurnal GL</button>
+        </form>
+      </div>
+      <div class="card"><h2>Daftar Utang & Jadwal Bayar</h2>
+        <div class="tablewrap"><table id="tbl-ap">
+          <thead><tr><th>NoTagihan</th><th>Supplier</th><th>Tanggal</th><th>Jatuh Tempo</th><th class="num">Total</th><th class="num">Dibayar</th><th class="num">Sisa</th><th>Status</th><th>Aksi</th></tr></thead>
+          <tbody></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- FAKTUR -->
+    <section class="panel" id="panel-faktur">
+      <div class="card"><h2>Faktur & Pembayaran <span class="sub">Invoice otomatis: kartu AR + GL (Dr 1200 / Cr 4100 + Cr 2110 PPN); Proforma hanya penawaran</span></h2>
+        <form id="form-fak">
+          <div class="row">
+            <div><label class="f">Tipe</label><select id="fak-tipe"><option>Invoice</option><option>Proforma</option></select></div>
+            <div><label class="f">Pelanggan</label><input id="fak-pelanggan"></div>
+            <div><label class="f">Tanggal</label><input type="date" id="fak-tanggal"></div>
+            <div><label class="f">Jatuh Tempo</label><input type="date" id="fak-jatuh"></div>
+          </div>
+          <div class="row">
+            <div><label class="f">Subtotal (sebelum PPN)</label><input id="fak-sub" inputmode="numeric"></div>
+            <div><label class="f">Estimasi PPN (otomatis)</label><input id="fak-ppn" readonly></div>
+            <div><label class="f">Estimasi Total (otomatis)</label><input id="fak-total" readonly></div>
+            <div><label class="f">Deskripsi</label><input id="fak-deskripsi"></div>
+          </div>
+          <button class="btn btn-yellow" type="submit">🧾 Buat Faktur</button>
+          <p class="empty" style="text-align:left;background:var(--yellow-100);border-radius:10px;padding:10px 12px;">
+            Catatan: <b>Invoice</b> otomatis membuat kartu Piutang (AR) + jurnal GL (Dr 1200 Piutang / Cr 4100 Pendapatan + Cr 2110 PPN).
+            <b>Proforma</b> hanya penawaran: belum dicatat sebagai piutang dan belum posting ke GL.
+          </p>
+        </form>
+      </div>
+      <div class="card"><h2>Daftar Faktur</h2>
+        <div class="tablewrap"><table id="tbl-fak">
+          <thead><tr><th>NoFaktur</th><th>Tipe</th><th>Pelanggan</th><th>Tanggal</th><th>Jatuh Tempo</th><th class="num">Subtotal</th><th class="num">PPN</th><th class="num">Total</th><th>Status</th><th>Aksi</th></tr></thead>
+          <tbody></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- BUKU BESAR -->
+    <section class="panel" id="panel-bukubesar">
+      <div class="card"><h2>Buku Besar (General Ledger)</h2>
+        <div class="toolbar">
+          <label class="f">Akun (boleh ketik kode sendiri)</label><input id="gb-kode" list="dl-coa" placeholder="mis. 1100 / 1110" style="min-width:240px">
+          <label class="f">Periode (yyyy-MM atau yyyy, mis. 2024-12 / 2024)</label><input id="gb-periode" placeholder="2024 atau 2024-12">
+          <button class="btn btn-primary btn-sm" data-act="gb-load">Tampilkan Buku Besar</button>
+        </div>
+        <div id="gb-summary"></div>
+        <div class="tablewrap"><table id="tbl-gb">
+          <thead><tr><th>No Jurnal</th><th>Tanggal</th><th>Ref</th><th>Deskripsi</th><th class="num">Debet</th><th class="num">Kredit</th></tr></thead>
+          <tbody></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- NERACA SALDO -->
+    <section class="panel" id="panel-neracasaldo">
+      <div class="card"><h2>Neraca Saldo (Trial Balance) <span class="sub">Akun riil 1/2/3: Saldo Awal = pembukaan COA + periode lalu | Akun Laba Rugi 4 Pendapatan / 5 Beban: Saldo Awal = 0, hanya mutasi | Saldo Akhir = Awal ± Mutasi</span></h2>
+        <div class="toolbar">
+          <label class="f">Periode (yyyy-MM atau yyyy, mis. 2024-12 / 2024)</label><input id="tb-periode" placeholder="2024 atau 2024-12">
+          <button class="btn btn-primary btn-sm" data-act="tb-load">Tampilkan Neraca Saldo</button>
+          <button class="btn btn-primary btn-sm" data-act="tb-analyze">🧭 Analisa Penyebab Otomatis</button>
+          <button class="btn btn-danger btn-sm" data-act="tb-diag">🧪 Diagnosa Mutasi D vs Cr</button>
+          <button class="btn btn-yellow btn-sm" data-act="tb-sync-coa" data-admin="1">＋ Sinkron Akun dari Jurnal</button>
+          <span id="tb-badge"></span>
+        </div>
+        <div id="tb-bad" style="margin:6px 0 10px;font-size:13px;"></div>
+        <div id="tb-analysis" style="margin:6px 0 12px;font-size:13px;"></div>
+        <div id="tb-diag" style="margin:6px 0 12px;font-size:13px;"></div>
+        <div class="tablewrap"><table id="tbl-tb">
+          <thead><tr><th>Kode</th><th>Nama Akun</th><th class="num">Saldo Awal</th><th class="num">Mutasi Dr</th><th class="num">Mutasi Cr</th><th class="num">Saldo Akhir</th></tr></thead>
+          <tbody></tbody></table></div>
+        <p class="empty" style="text-align:left;background:var(--blue-50);border-radius:10px;padding:10px 12px;margin-top:10px;">
+          <b>Rumus Neraca Saldo:</b>
+          <b>Akun riil</b> (1 Aset, 2 Kewajiban, 3 Modal): Saldo Awal dari <b>Chart of Account</b> saat pembukaan baru; bila sudah berjalan, saldo awal = saldo akhir periode/tahun sebelumnya.
+          <b>Akun Laba Rugi</b> (4 Pendapatan, 5 Beban / akun nominal): <b>Saldo Awal selalu 0</b> tiap periode karena ditutup pada akhir periode — Saldo Akhir dihitung dari <b>mutasi periode berjalan saja</b> (tidak menambah saldo awal).
+          Mutasi Dr &amp; Cr = mutasi periode terpilih. Untuk akun riil, <b>Saldo Akhir</b> = Saldo Awal ± mutasi: akun normal <b>Debet</b> → Awal + Dr − Cr; akun normal <b>Kredit</b> → Awal + Cr − Dr.
+          Periksa keseimbangan pada badge <b>SEIMBANG / BELUM SEIMBANG</b> (Total Debet = Total Kredit).
+        </p>
+      </div>
+    </section>
+
+    <!-- JURNAL PENYESUAIAN -->
+    <section class="panel" id="panel-penyesuaian">
+      <div class="card"><h2>Jurnal Penyesuaian (Adjusting Entries) <span class="sub">Beban dibayar di muka, penyusutan, pendapatan masih harus diterima</span></h2>
+        <form id="form-adj">
+          <div class="row">
+            <div><label class="f">Tanggal</label><input type="date" id="a-tanggal"></div>
+            <div><label class="f">Ref</label><input id="a-ref" placeholder="ADJ-001"></div>
+            <div><label class="f">Jenis Penyesuaian</label><select id="a-jenis"><option>Beban Dibayar di Muka</option><option>Penyusutan Aset</option><option>Pendapatan Masih Harus Diterima</option><option>Beban Masih Harus Dibayar</option></select></div>
+          </div>
+          <label class="f">Baris Akun</label>
+          <div id="adj-lines"></div>
+          <button class="btn btn-ghost btn-sm" type="button" data-act="adj-add">+ Tambah Baris Akun</button>
+          <div class="balance-box">
+            <span>Total Debet: <span id="a-totd">0</span></span>
+            <span>Total Kredit: <span id="a-totk">0</span></span>
+            <span id="a-info"></span>
+          </div>
+          <div style="margin-top:12px;"><button class="btn btn-primary" type="submit">📝 Posting Jurnal Penyesuaian</button></div>
+        </form>
+      </div>
+      <div class="card"><h2>Daftar Jurnal Penyesuaian</h2>
+        <div class="tablewrap"><table id="tbl-adj">
+          <thead><tr><th>NoJurnal</th><th>Tanggal</th><th>Ref</th><th>Deskripsi</th><th>Akun</th><th class="num">Debet</th><th class="num">Kredit</th></tr></thead>
+          <tbody></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- TUTUP BUKU -->
+    <section class="panel" id="panel-tutupbuku">
+      <div class="card"><h2>Penutupan Buku (Closing Periode) <span class="sub">Mengunci periode setelah semua jurnal diposting dan seimbang</span></h2>
+        <div class="toolbar">
+          <label class="f">Periode</label><select id="close-periode" style="min-width:240px"></select>
+          <button class="btn btn-ghost btn-sm" data-act="close-check">Cek Keseimbangan</button>
+          <button class="btn btn-ghost btn-sm" data-act="close-checklist">✅ Checklist Syarat Tutup Buku</button>
+          <button class="btn btn-yellow btn-sm" data-act="close-pdf">🖨 Ekspor PDF Checklist</button>
+          <button class="btn btn-yellow btn-sm" data-act="close-do" id="btn-close-do" data-admin="1">🔒 Tutup Periode Ini</button>
+        </div>
+        <div id="close-status"></div>
+        <div id="close-lock-msg" style="margin:6px 0;font-size:13px;"></div>
+        <div id="close-checklist" style="margin:8px 0;font-size:13px;"></div>
+      </div>
+      <div class="card"><h2>Cek Sinkronisasi Kartu vs Buku Besar <span class="sub">Piutang (1200) & Utang (2100) otomatis cocok dengan GL</span></h2>
+        <div class="tablewrap"><table id="tbl-sync">
+          <thead><tr><th>Pos</th><th class="num">Kartu (Subledger)</th><th class="num">Buku Besar (GL)</th><th class="num">Selisih</th><th>Status</th></tr></thead>
+          <tbody></tbody></table></div>
+      </div>
+      <div class="card"><h2>Daftar Tabel/Sheet <span class="sub">Memastikan semua tabel aplikasi sudah terbuat</span></h2>
+        <div class="tablewrap"><table id="tbl-sheets">
+          <thead><tr><th>Nama Sheet</th><th>Fungsi</th><th>Status</th></tr></thead>
+          <tbody></tbody></table></div>
+      </div>
+      <div class="card"><h2>Riwayat Checklist Tutup Buku <span class="sub">Arsip audit per periode untuk pemeriksaan pajak</span></h2>
+        <div class="toolbar">
+          <button class="btn btn-ghost btn-sm" data-act="close-hist-save" data-admin="1">💾 Simpan Checklist Periode Ini</button>
+          <button class="btn btn-ghost btn-sm" data-act="close-hist-load">Muat Ulang Riwayat</button>
+        </div>
+        <div class="tablewrap"><table id="tbl-checklist-hist">
+          <thead><tr><th>Periode</th><th>Waktu Cek</th><th>No</th><th>Syarat</th><th>Status</th><th>Detail</th><th>Sumber</th></tr></thead>
+          <tbody></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- LABA RUGI -->
+    <section class="panel" id="panel-labarugi">
+      <div class="card"><h2>Laporan Laba Rugi <span class="sub">Periode sesuai input (yyyy-MM atau yyyy)</span></h2>
+        <div class="toolbar"><label class="f">Periode (yyyy-MM atau yyyy)</label><input id="lr-periode" placeholder="2026-12"><button class="btn btn-primary btn-sm" data-act="lr-load">Tampilkan</button></div>
+        <div class="report-doc" id="lr-report"></div>
+      </div>
+    </section>
+
+    <!-- NERACA -->
+    <section class="panel" id="panel-neraca">
+      <div class="card"><h2>Neraca (Laporan Posisi Keuangan) <span class="sub">Periode sesuai input (yyyy-MM atau yyyy)</span></h2>
+        <div class="toolbar"><label class="f">Periode (yyyy-MM atau yyyy)</label><input id="nr-periode" placeholder="2026-12"><button class="btn btn-primary btn-sm" data-act="nr-load">Tampilkan</button><span id="nr-badge"></span></div>
+        <div class="report-doc" id="nr-report"></div>
+      </div>
+    </section>
+
+    <!-- ARUS KAS -->
+    <section class="panel" id="panel-aruskas">
+      <div class="card"><h2>Laporan Arus Kas <span class="sub">Periode sesuai input (yyyy-MM atau yyyy)</span></h2>
+        <div class="toolbar"><label class="f">Periode (yyyy-MM atau yyyy)</label><input id="cf-periode" placeholder="2026-12"><button class="btn btn-primary btn-sm" data-act="cf-load">Tampilkan</button></div>
+        <div class="report-doc" id="cf-report"></div>
+      </div>
+    </section>
+
+    <!-- EKUITAS -->
+    <section class="panel" id="panel-ekuitas">
+      <div class="card"><h2>Laporan Perubahan Ekuitas</h2>
+        <div class="toolbar"><label class="f">Periode (yyyy-MM)</label><input id="eq-periode" placeholder="2026-12"><button class="btn btn-primary btn-sm" data-act="eq-load">Tampilkan</button></div>
+        <div class="tablewrap"><table id="tbl-eq"><thead><tr><th>Keterangan</th><th class="num">Jumlah</th></tr></thead><tbody></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- CALK -->
+    <section class="panel" id="panel-calk">
+      <div class="card"><h2>Catatan atas Laporan Keuangan (CaLK)</h2>
+        <div class="toolbar"><label class="f">Periode (yyyy-MM)</label><input id="cl-periode" placeholder="2026-12"><button class="btn btn-primary btn-sm" data-act="cl-load">Tampilkan</button></div>
+        <div class="calk"><ol id="calk-list"></ol></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<datalist id="dl-coa"></datalist>
+
+<!-- ===== Modal & toast (dipindah dari modal.html) ===== -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal">
+    <div class="modal-head"><span id="modal-title">Form</span><button class="btn btn-danger btn-sm" data-act="modal-close">✕</button></div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-foot" id="modal-foot"></div>
+  </div>
+</div>
+<div class="toast-wrap" id="toast-wrap"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
