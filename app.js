@@ -1,9 +1,9 @@
 // ============================================================
 // KONFIGURASI WAJIB: ganti baris di bawah dengan URL Web App
 // Apps Script Anda (Deploy > Manage deployments > URL, akhiran /exec).
-// Contoh: https://script.google.com/macros/s/AKfyxxxxxxxx/exec
+// Contoh: https://script.google.com/macros/s/AKfycby9k41hWf4c1IsKu3mF_SY_dW5U92Cy0slxmS4P-4JvWDe40X3qPURZaBBb1rOfjaP_/exec
 // ============================================================
-var API_URL = 'https://script.google.com/macros/s/AKfycbxQKgwlU2wcCueI0U9Ntqvn1xSaI480NNui8HxSHjhQdG8q10W39XXEtYCBxYdHZDUQ/exec';
+var API_URL = 'https://script.google.com/macros/s/AKfycby9k41hWf4c1IsKu3mF_SY_dW5U92Cy0slxmS4P-4JvWDe40X3qPURZaBBb1rOfjaP_/exec';
 
 var SESSION_KEY = 'fe_login_session';
 function saveSession(p){ try { localStorage.setItem(SESSION_KEY, JSON.stringify({ email: p.email||'', role: p.role||'', name: p.name||'' })); } catch(e){} }
