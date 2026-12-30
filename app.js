@@ -3,7 +3,7 @@
 // Apps Script Anda (Deploy > Manage deployments > URL, akhiran /exec).
 // Contoh: https://script.google.com/macros/s/AKfyxxxxxxxx/exec
 // ============================================================
-var API_URL = 'https://script.google.com/macros/s/AKfycbxQKgwlU2wcCueI0U9Ntqvn1xSaI480NNui8HxSHjhQdG8q10W39XXEtYCBxYdHZDUQ/exec';
+var API_URL = 'https://script.google.com/macros/s/AKfycbwNn4W4NeVuj3-vRY6OdfjJ9riUYcjt_L8gpSsfjCMmbTrj6scoshnCrsnXP1Skc0nF/exec';
 
 var SESSION_KEY = 'fe_login_session';
 function saveSession(p){ try { localStorage.setItem(SESSION_KEY, JSON.stringify({ email: p.email||'', role: p.role||'', name: p.name||'' })); } catch(e){} }
